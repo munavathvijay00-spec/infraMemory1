@@ -1,83 +1,814 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InfraMind • Incident desk</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InfraMind AI — Operations Console</title>
+
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:3vw;background:#101720;color:#f3f6ff;font:15px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #344154;padding-bottom:20px}strong{font-size:20px}b,a,.UP{color:#67e6bd}a{text-decoration:none}h1{letter-spacing:-1px;margin:32px 0 6px}h2{font-size:18px;margin:0 0 14px}small,label,#stamp{color:#afbdd1}button,select,input,textarea{font:inherit;background:#101923;color:inherit;border:1px solid #425268;border-radius:9px;padding:10px 14px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#67e6bd}button:disabled{opacity:.5}.primary{background:#75e7c2;color:#102823;font-weight:700}section,.card{background:#192431;border:1px solid #303e50;border-radius:16px;padding:20px;overflow-wrap:anywhere}.grid,#metrics{display:grid;gap:16px;margin:18px 0;grid-template-columns:1.15fr 1fr}#metrics{grid-template-columns:repeat(4,1fr)}.card strong{display:block;font-size:27px}.DOWN,#err{color:#ff998c}p{white-space:pre-wrap}article{border-top:1px solid #364357;padding:14px 0}input,textarea{width:100%;margin:5px 0 12px}input[type=checkbox]{width:auto}#timeline{max-height:440px;overflow:auto}summary{cursor:pointer;color:#75e7c2;margin:12px 0}@media(max-width:740px){.grid{grid-template-columns:1fr}#metrics{grid-template-columns:1fr 1fr}.card{padding:12px}}
+*{box-sizing:border-box}
+:root{
+--bg:#080d17;
+--side:#0d1422;
+--card:#111b2b;
+--inner:#0b1321;
+--border:#253249;
+--text:#eef4ff;
+--muted:#94a6c3;
+--accent:#45dfbb;
+--blue:#70acff;
+--red:#ff768b;
+--purple:#bd9aff;
+}
+body.light{
+--bg:#f1f5fa;
+--side:#ffffff;
+--card:#ffffff;
+--inner:#f5f8fc;
+--border:#dce4ef;
+--text:#16233a;
+--muted:#52647e;
+--accent:#087f69;
+--blue:#2865bc;
+--red:#c8334e;
+--purple:#7540bd;
+}
+body{
+margin:0;
+background:var(--bg);
+color:var(--text);
+font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;
+font-size:14px;
+}
+html{scroll-behavior:smooth}
+aside{
+position:fixed;
+width:230px;
+height:100vh;
+background:var(--side);
+border-right:1px solid var(--border);
+padding:28px 18px;
+overflow:auto;
+z-index:10;
+}
+.logo{
+font-weight:800;
+font-size:23px;
+letter-spacing:-1px;
+margin:0 12px 40px;
+}
+.logo span{color:var(--accent)}
+.navtitle{
+font-size:10px;
+letter-spacing:2px;
+color:var(--muted);
+margin:30px 12px 12px;
+}
+aside a{
+display:block;
+padding:14px;
+margin:5px 0;
+color:var(--muted);
+text-decoration:none;
+border-radius:10px;
+font-weight:500;
+}
+aside a:hover{
+background:var(--card);
+color:var(--accent);
+}
+main{
+margin-left:230px;
+padding:30px 36px;
+max-width:1800px;
+}
+header,.row{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+flex-wrap:wrap;
+}
+header{
+border-bottom:1px solid var(--border);
+padding-bottom:22px;
+}
+h1{
+font-size:30px;
+letter-spacing:-1px;
+margin:0 0 8px;
+}
+h2{font-size:18px;margin:0 0 16px}
+h3{font-size:15px}
+p{color:var(--muted);line-height:1.7}
+small{color:var(--muted)}
+button,select,input,textarea{
+font:inherit;
+border:1px solid var(--border);
+background:var(--inner);
+color:var(--text);
+padding:12px 15px;
+border-radius:10px;
+max-width:100%;
+}
+button{
+cursor:pointer;
+font-weight:600;
+transition:.2s;
+}
+button:hover{
+border-color:var(--accent);
+transform:translateY(-1px);
+}
+button:disabled{opacity:.5;cursor:wait}
+.primary{
+background:#42dfb9;
+color:#062b23;
+border:none;
+}
+.ai{
+background:linear-gradient(120deg,#7357db,#4e73ec);
+color:white;
+border:none;
+}
+.cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+gap:16px;
+margin:26px 0;
+}
+.card,section{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:17px;
+padding:22px;
+}
+.card{transition:.2s}
+.card:hover{transform:translateY(-3px)}
+.number{
+font-size:34px;
+font-weight:750;
+margin:16px 0 5px;
+letter-spacing:-1px;
+}
+.green{color:var(--accent)}
+.red{color:var(--red)}
+.blue{color:var(--blue)}
+.purple{color:var(--purple)}
+section{
+margin-bottom:20px;
+scroll-margin-top:20px;
+}
+.columns{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+.badge{
+font-size:12px;
+padding:7px 12px;
+border-radius:30px;
+background:var(--inner);
+}
+.result{
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+background:var(--inner);
+border:1px solid var(--border);
+padding:18px;
+border-radius:12px;
+margin-top:15px;
+line-height:1.8;
+}
+table{
+width:100%;
+border-collapse:collapse;
+text-align:left;
+}
+td,th{
+padding:16px 12px;
+border-bottom:1px solid var(--border);
+white-space:nowrap;
+}
+th{font-size:12px;color:var(--muted)}
+.tablewrap{overflow:auto;max-height:440px}
+.chart{
+height:160px;
+display:flex;
+gap:8px;
+align-items:flex-end;
+padding:20px 0;
+border-bottom:1px solid var(--border);
+}
+.bar{
+flex:1;
+max-width:55px;
+min-width:4px;
+border-radius:6px 6px 0 0;
+cursor:pointer;
+transition:.2s;
+}
+.bar:hover{opacity:.7}
+.legend{
+display:flex;
+gap:20px;
+margin-top:15px;
+font-size:12px;
+}
+textarea{
+display:block;
+width:100%;
+min-height:95px;
+margin:10px 0 16px;
+resize:vertical;
+}
+form label{display:block;margin:12px 0}
+footer{
+text-align:center;
+padding:24px;
+color:var(--muted);
+}
+#error{color:var(--red)}
+@media(max-width:1000px){
+.columns{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+aside{
+position:relative;
+width:100%;
+height:auto;
+padding:15px;
+}
+.logo{margin:10px}
+aside a{display:inline-block;padding:9px}
+.navtitle{display:none}
+main{margin:0;padding:18px}
+h1{font-size:25px}
+.cards{grid-template-columns:1fr 1fr}
+.card,section{padding:16px}
+}
 </style>
-<body><header><a href="/lab/">Memory Lab ↗</a><strong><b>▥</b> InfraMind</strong><a href="http://localhost:3001" target="_blank" rel="noopener">Uptime Kuma ↗</a></header>
-<h1>Operations overview</h1><p id="mttr"></p>
-<div class="row"><select id="service" aria-label="Service"></select><small id="stamp"></small><button id="refresh">Refresh</button></div>
-<p role="alert" id="err"></p><div id="metrics"></div>
-<div class="grid"><section><h2>Event timeline</h2><small>Webhook timestamps · latest 100 events across services</small><div id="timeline"></div></section>
-<section><h2>Incident review</h2><div class="row"><button id="load">Recall history</button><button class="primary" id="ai">Generate AI brief</button></div>
-<p><small>Uses Hindsight Cloud credits. Confirm AI suggestions against logs.</small></p>
-<div id="review" aria-live="polite">Choose an action to review this monitor.</div></section></div>
-<section><h2>Record a verified resolution</h2><form id="fix">
-<label>Recovered outage <select id="outage" required></select></label>
-<p><small>Only record confirmed causes. The cause and fix will be sent to Hindsight. Omit secrets.</small></p>
-<label>Confirmed cause<input id="cause" required minlength="5" maxlength="500"></label>
-<label>Action that restored service<textarea id="solution" required minlength="5" maxlength="1000"></textarea></label>
-<label><input id="verified" type="checkbox" required> I checked this incident and its recovery</label>
-<button class="primary" id="save">Save resolution</button><p id="msg" role="status"></p></form></section>
+</head>
+
+<body>
+
+<aside>
+<div class="logo">InfraMind <span>AI</span></div>
+
+<div class="navtitle">WORKSPACE</div>
+
+<a href="#overview">▦ &nbsp; Overview</a>
+<a href="#activity">◫ &nbsp; Activity</a>
+<a href="#intelligence">✦ &nbsp; AI Intelligence</a>
+<a href="#timeline">◷ &nbsp; Incident Timeline</a>
+<a href="#memory">◇ &nbsp; Memory Explorer</a>
+<a href="#learning">◎ &nbsp; Resolutions</a>
+
+<div class="navtitle">CONNECTED TOOLS</div>
+
+<a href="http://127.0.0.1:3001" target="_blank">
+Uptime Kuma ↗</a>
+
+<a href="/docs" target="_blank">
+Backend API ↗</a>
+
+<a href="https://ui.hindsight.ai" target="_blank">
+Hindsight Cloud ↗</a>
+
+</aside>
+
+<main id="overview">
+
+<header>
+<div>
+<h1>Operations overview</h1>
+<small>Monitor services, investigate outages and reuse verified fixes.</small>
+</div>
+
+<div class="row">
+<span id="connection" class="badge">Connecting...</span>
+<button onclick="theme()">◐ Theme</button>
+<button onclick="refresh()">↻ Refresh</button>
+</div>
+</header>
+
+<p id="error"></p>
+
+<div class="cards">
+<div class="card">
+<small>Recorded services</small>
+<div class="number blue" id="services">—</div>
+</div>
+
+<div class="card">
+<small>Total events</small>
+<div class="number" id="events">—</div>
+</div>
+
+<div class="card">
+<small>Failure events</small>
+<div class="number red" id="down">—</div>
+</div>
+
+<div class="card">
+<small>UP events</small>
+<div class="number green" id="up">—</div>
+</div>
+
+<div class="card">
+<small>Verified fixes</small>
+<div class="number purple" id="fixes">—</div>
+</div>
+
+<div class="card">
+<small>Pending sync</small>
+<div class="number" id="pending">—</div>
+</div>
+</div>
+
+<section id="activity">
+<div class="row">
+<h2>Service activity</h2>
+<select id="service" aria-label="Select service"></select>
+</div>
+<small>Recent recorded events, oldest to newest</small>
+<div class="chart" id="chart"></div>
+<div class="legend">
+<span class="green">● UP</span>
+<span class="red">● DOWN</span>
+</div>
+<p id="chartDetail">Select an event to inspect its timestamp.</p>
+</section>
+
+<section id="intelligence">
+<div class="row">
+<h2>Incident intelligence</h2>
+<div class="row">
+<button class="primary" onclick="analyze()">
+Analyze incident
+</button>
+<button class="ai" id="aiButton" onclick="generateAI()">
+✦ Generate AI report
+</button>
+</div>
+</div>
+
+<p>AI reports use Hindsight Cloud credits. Verify suggestions against monitoring logs.</p>
+
+<div class="columns">
+<div>
+<h3>Recorded evidence</h3>
+<div class="result" id="analysis">
+Select Analyze incident to inspect recorded events.
+</div>
+</div>
+
+<div>
+<h3>AI assessment</h3>
+<div class="result" id="aiReport">
+Generate an AI report using historical incident memories.
+</div>
+</div>
+</div>
+</section>
+
+<section id="timeline">
+<div class="row">
+<h2>Incident timeline</h2>
+
+<input id="search" placeholder="Search services or status..."
+oninput="renderTable()">
+</div>
+
+<p>Latest 100 events across monitored services.</p>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>State</th>
+<th>Environment</th>
+<th>Recorded time</th>
+<th>Memory</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+</section>
+
+<div class="columns" id="memory">
+
+<section>
+<h2>Hindsight memory explorer</h2>
+
+<input id="memorySearch"
+placeholder="Filter recalled memories..."
+oninput="renderMemories()">
+
+<div id="memories">
+<p>Analyze a service to retrieve relevant memories.</p>
+</div>
+</section>
+
+<section>
+<h2>Verified resolution history</h2>
+<div id="resolutions">
+<p>Previous verified solutions appear here.</p>
+</div>
+</section>
+
+</div>
+
+<section id="learning">
+<h2>Record a verified resolution</h2>
+<p>Save a confirmed cause and solution for a recovered incident.</p>
+
+<form id="resolutionForm">
+<label>Recovered outage</label>
+<select id="incident" required></select>
+
+<label>Root cause</label>
+<textarea id="cause" required minlength="5" maxlength="500"
+placeholder="Enter the confirmed cause"></textarea>
+
+<label>Resolution</label>
+<textarea id="solution" required minlength="5" maxlength="1000"
+placeholder="Describe how service was restored"></textarea>
+
+<label>
+<input type="checkbox" id="verified" required>
+I have verified the cause and resolution.
+</label>
+
+<button class="primary" id="saveButton" type="submit">
+Save to Hindsight
+</button>
+
+<p id="saveMessage"></p>
+</form>
+</section>
+
+<small id="updated"></small>
+
+<footer>InfraMind AI · Operational Memory Console v3.0 · Munavath Vijay</footer>
+
+</main>
+
 <script>
-const $=id=>document.getElementById(id), add=(p,t,s,c='')=>{let e=document.createElement(t);e.textContent=s;e.className=c;p.append(e);return e}
-let rows=[],revision=0,busy=false
+const $=id=>document.getElementById(id);
+
+let events=[];
+let memories=[];
+let refreshing=false;
+let generation=0;
+
+if(localStorage.getItem('infraTheme')==='light')
+ document.body.classList.add('light');
+
+function theme(){
+ document.body.classList.toggle('light');
+ localStorage.setItem(
+ 'infraTheme',
+ document.body.classList.contains('light')?'light':'dark'
+ );
+}
+
 async function api(path,body){
- let r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-InfraMind':'1'},body:JSON.stringify(body)}:{})
- let d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d
+ const response=await fetch('/api/'+path,
+ body===undefined?{}:{
+ method:'POST',
+ headers:{
+ 'Content-Type':'application/json',
+ 'X-InfraMind':'1'
+ },
+ body:JSON.stringify(body)
+ });
+
+ const data=await response.json();
+
+ if(!response.ok)
+ throw Error(typeof data.detail==='string'?
+ data.detail:'Request failed');
+
+ return data;
 }
-function draw(){
- const list=rows.filter(x=>x.monitor_id===$('service').value), first=list[0], m=$('metrics'), t=$('timeline'),o=$('outage'),old=o.value
- m.replaceChildren();t.replaceChildren();o.replaceChildren()
- for(let id of ['load','ai'])$(id).disabled=!first
- if(!first){$('save').disabled=true;return}
- let a=list.filter(x=>x.environment===first.environment)
- for(let [name,v] of [['Last recorded',first.state],['Environment',first.environment],['Down events',a.filter(x=>x.state==='DOWN').length],['Pending sync',a.filter(x=>!x.synced).length]]){
- let card=add(m,'div','','card');add(card,'small',name);add(card,'strong',v,String(v))}
- let recovered=false
- for(let e of a){
- let el=add(t,'article','');add(el,'strong',e.state,e.state);add(el,'span',e.synced?' · Synced':' · Pending');add(el,'div',e.event_time)
- if(e.state==="UP")recovered=true
- else {if(recovered)o.add(new Option(e.event_time,e.id));recovered=false}
+
+function result(parent,text){
+ const node=document.createElement('div');
+ node.className='result';
+ node.textContent=text;
+ parent.appendChild(node);
+}
+
+function selected(){
+ const list=events.filter(
+ e=>String(e.monitor_id)===$('service').value
+ );
+
+ if(!list.length)return [];
+
+ return list.filter(
+ e=>e.environment===list[0].environment
+ );
+}
+
+function renderChart(){
+ const chart=$('chart');
+ chart.replaceChildren();
+
+ const list=selected().slice(0,30).reverse();
+
+ for(const event of list){
+ const bar=document.createElement('button');
+ bar.className='bar';
+ bar.style.padding='0';
+ bar.style.border='none';
+ bar.style.height=event.state==='UP'?'100%':'45%';
+ bar.style.background=event.state==='UP'?
+ 'var(--accent)':'var(--red)';
+
+ bar.title=event.state+' '+event.event_time;
+ bar.setAttribute('aria-label',bar.title);
+
+ bar.onclick=()=>{
+ $('chartDetail').textContent=
+ event.service+' · '+event.state+' · '+event.event_time;
+ };
+
+ chart.appendChild(bar);
  }
- if(old)o.value=old
- if(!o.length)o.add(new Option('No recovered outage',''))
- $('save').disabled=!o.value
+
+ if(!list.length)chart.textContent='No events recorded';
 }
-function reset(){revision++;$('fix').reset();$('msg').textContent='';$('review').textContent='Choose an action to review this monitor.';$('outage').replaceChildren();draw()}
+
+function renderTable(){
+ const search=$('search').value.toLowerCase();
+ const table=$('table');
+
+ table.replaceChildren();
+
+ for(const event of events){
+ const values=[
+ event.service,
+ event.state,
+ event.environment,
+ event.event_time,
+ event.synced?'Synced':'Pending'
+ ];
+
+ if(!values.join(' ').toLowerCase().includes(search))
+ continue;
+
+ const row=document.createElement('tr');
+
+ values.forEach((value,index)=>{
+ const cell=document.createElement('td');
+ cell.textContent=value;
+
+ if(index===1)
+ cell.className=value==='UP'?'green':'red';
+
+ if(index===4)
+ cell.className=event.synced?'green':'red';
+
+ row.appendChild(cell);
+ });
+
+ table.appendChild(row);
+ }
+}
+
+function renderMemories(){
+ const parent=$('memories');
+ const term=$('memorySearch').value.toLowerCase();
+
+ parent.replaceChildren();
+
+ const filtered=memories.filter(
+ m=>m.toLowerCase().includes(term)
+ );
+
+ for(const text of filtered)result(parent,text);
+
+ if(!filtered.length)
+ parent.textContent='No matching recalled memories.';
+}
+
+function renderOutages(){
+ const menu=$('incident');
+ const previous=menu.value;
+ menu.replaceChildren();
+
+ let recovered=false;
+
+ for(const event of selected()){
+ if(event.state==='UP')recovered=true;
+
+ if(event.state==='DOWN'&&recovered){
+ menu.add(new Option(
+ event.service+' · '+event.event_time,
+ event.id
+ ));
+ }
+ }
+
+ if(!menu.options.length)
+ menu.add(new Option('No recovered incidents',''));
+
+ if(previous&&Array.from(menu.options).some(
+ o=>o.value===previous
+ ))menu.value=previous;
+
+ $('saveButton').disabled=!menu.value;
+}
+
+function clearAnalysis(){
+ generation++;
+ memories=[];
+ $('analysis').textContent='Select Analyze incident.';
+ $('aiReport').textContent='Generate a new AI report.';
+ $('memories').textContent='No analysis selected.';
+ $('resolutions').textContent='No analysis selected.';
+ $('chartDetail').textContent='Select an event to inspect it.';
+}
+
 async function refresh(){
- if(busy)return;busy=true
- try{let data=await api('/events'),s=$('service'),prev=s.value
- $('stamp').textContent='Checked '+new Date().toLocaleTimeString()+' · every 15s';$('err').textContent=''
- if(!data.length)$('err').textContent='Waiting for the first monitor event.'
- if(JSON.stringify(data)!==JSON.stringify(rows)){
- rows=data;s.replaceChildren();let seen=new Set()
- for(let e of rows)if(!seen.has(e.monitor_id)){seen.add(e.monitor_id);s.add(new Option(e.service+' · #'+e.monitor_id,e.monitor_id))}
- if(seen.has(prev))s.value=prev
- reset()
- }}catch(e){$('err').textContent='Refresh failed. Displayed data may be stale. '+e.message}finally{busy=false}
+ if(refreshing)return;
+ refreshing=true;
+
+ try{
+ const [stats,data]=await Promise.all([
+ api('statistics'),api('incidents')
+ ]);
+
+ $('services').textContent=stats.services;
+ $('events').textContent=stats.total_events;
+ $('down').textContent=stats.down_events;
+ $('up').textContent=stats.up_events;
+ $('fixes').textContent=stats.verified_resolutions;
+ $('pending').textContent=stats.pending_sync;
+
+ $('connection').textContent='● Backend online';
+ $('connection').className='badge green';
+ $('error').textContent=data.incidents.length?'':'Waiting for a monitor event. Enable the InfraMind webhook in Uptime Kuma.';
+
+ const previous=$('service').value;
+ const oldLatest=selected()[0]?.id;
+
+ events=data.incidents;
+
+ const menu=$('service');
+ const seen=new Set();
+
+ menu.replaceChildren();
+
+ for(const event of events){
+ const id=String(event.monitor_id);
+ if(seen.has(id))continue;
+ seen.add(id);
+ menu.add(new Option(event.service+' · #'+id,id));
+ }
+
+ if(seen.has(previous))menu.value=previous;
+
+ if(oldLatest!==selected()[0]?.id)clearAnalysis();
+
+ renderChart();
+ renderTable();
+ renderOutages();
+
+ $('updated').textContent=
+ 'Last updated '+new Date().toLocaleTimeString()+
+ ' · Refresh interval 15 seconds';
+
+ }catch(error){
+ $('connection').textContent='● Backend unavailable';
+ $('connection').className='badge red';
+ $('error').textContent=error.message;
+ }finally{
+ refreshing=false;
+ }
 }
-async function review(ai){
- let n=++revision,p=$('review'),id=$('service').value
- p.textContent='Loading…'
- try{let d=await api((ai?'/brief/':'/history/')+id,ai?{}:null)
- if(n!==revision)return;p.replaceChildren()
- if(ai){add(p,'b','AI brief · verify before acting');add(p,'p',d.text);return}
- add(p,'p',d.outage_count+' recorded outages'+(d.recurring_failure?' · Recurring':''))
- add(p,'b','Verified resolutions')
- if(!d.previous_verified_resolutions.length)add(p,'p','None recorded yet.')
- for(let r of d.previous_verified_resolutions)add(p,'p',r.cause+' → '+r.solution)
- for(let check of d.recommended_checks)add(p,'p',check)
- let details=add(p,'details','');add(details,'summary','Memory excerpts · '+d.historical_memories.length)
- for(let fact of d.historical_memories)add(details,'article',fact)
- }catch(e){if(n===revision)p.textContent=e.message}
+
+async function analyze(){
+ const id=$('service').value;
+ if(!id)return;
+
+ const current=generation;
+ $('analysis').textContent='Retrieving operational memory...';
+
+ try{
+ const data=await api('analysis/'+id);
+
+ if(current!==generation)return;
+
+ $('analysis').textContent=
+ 'Service: '+data.service+
+ '\nRecorded state: '+data.current_recorded_status+
+ '\nEnvironment: '+data.environment+
+ '\nOutages: '+data.outage_count+
+ '\nRecurring failure: '+(data.recurring_failure?'Yes':'No')+
+ '\n\nDiagnostic checks\n'+
+ (data.recommended_checks.join('\n')||
+ 'No active checks suggested.');
+
+ memories=data.historical_memories;
+ renderMemories();
+
+ const parent=$('resolutions');
+ parent.replaceChildren();
+
+ for(const item of data.previous_verified_resolutions){
+ result(parent,
+ 'Confirmed cause\n'+item.cause+
+ '\n\nVerified solution\n'+item.solution);
+ }
+
+ if(!data.previous_verified_resolutions.length)
+ parent.textContent='No verified resolutions recorded.';
+
+ }catch(error){
+ if(current===generation)
+ $('analysis').textContent=error.message;
+ }
 }
-$('service').onchange=reset;$('refresh').onclick=refresh;$('load').onclick=()=>review(false);$('ai').onclick=()=>review(true)
-$('fix').onsubmit=async e=>{
- e.preventDefault();if(!confirm('Save this resolution to Hindsight? This replaces any previous fix for the selected outage.'))return
- $('save').disabled=true;let id=$('service').value
- try{await api('/save',{incident_id:$('outage').value,cause:$('cause').value,solution:$('solution').value,verified:$('verified').checked})
- if(id===$('service').value){$('msg').textContent='Resolution saved.';$('verified').checked=false;review(false)}
- }catch(e){$('msg').textContent=e.message}finally{$('save').disabled=!$('outage').value}
+
+async function generateAI(){
+ const id=$('service').value;
+ if(!id)return;
+
+ const current=generation;
+ $('aiButton').disabled=true;
+
+ $('aiReport').textContent=
+ 'Analyzing historical memories through Hindsight Reflect...';
+
+ try{
+ const data=await api('intelligence/'+id,{});
+
+ if(current===generation)
+ $('aiReport').textContent=data.report;
+
+ }catch(error){
+ if(current===generation)
+ $('aiReport').textContent=error.message;
+ }finally{
+ $('aiButton').disabled=false;
+ }
 }
-refresh();setInterval(()=>{if(!$('cause').value&&!$('solution').value)refresh()},15000)
-</script></body></html>
+
+$('service').onchange=()=>{
+ clearAnalysis();
+ $('resolutionForm').reset();
+ $('saveMessage').textContent='';
+ renderChart();
+ renderOutages();
+};
+
+$('resolutionForm').onsubmit=async e=>{
+ e.preventDefault();
+
+ if(!confirm(
+ 'Save this verified resolution to Hindsight? '+
+ 'An existing resolution for this outage will be replaced.'
+ ))return;
+
+ $('saveButton').disabled=true;
+
+ try{
+ await api('resolution',{
+ incident_id:$('incident').value,
+ cause:$('cause').value.trim(),
+ solution:$('solution').value.trim(),
+ verified:$('verified').checked
+ });
+
+ $('saveMessage').textContent=
+ 'Verified resolution stored successfully.';
+
+ $('cause').value='';
+ $('solution').value='';
+ $('verified').checked=false;
+
+ await refresh();
+ await analyze();
+
+ }catch(error){
+ $('saveMessage').textContent=error.message;
+ }finally{
+ $('saveButton').disabled=!$('incident').value;
+ }
+};
+
+refresh();
+
+setInterval(()=>{
+ if(!$('cause').value&&!$('solution').value)
+ refresh();
+},15000);
+</script>
+
+</body>
+</html>

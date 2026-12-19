@@ -125,17 +125,27 @@ def analysis(mid:int):
     if not events:
         raise HTTPException(404,'Monitor missing')
     e=events[0]
-    count=sum(x['state']=='DOWN' and scope(x)==scope(e) for x in events)
+    states = [x['state'] for x in reversed(events)
+              if scope(x)==scope(e) and x['service']==e['service']]
+    count = sum(state == 'DOWN' and (i == 0 or states[i-1] != 'DOWN')
+                for i, state in enumerate(states))
     fixes=rows("""SELECT r.* FROM resolutions r JOIN incidents i ON i.id=r.incident_id
     WHERE i.monitor_id=? AND i.environment=? AND i.service=? ORDER BY created DESC""",(str(mid),e['environment'],e['service']))
-    checks=['Check container state, dependencies and recent changes.'] if e['state']=='DOWN' else []
+    checks = []
+    if e['state']=='DOWN':
+        checks = ['Check whether the service process is running.',
+                  'Check application and container logs.',
+                  'Verify configured URL and network connectivity.',
+                  'Review recent deployment changes.']
+    if count >= 3:
+        checks.append('Investigate recurring outages and compare timelines.')
     try:
         facts=recall(scope(e))
     except (httpx.HTTPError,OSError,ValueError):
         facts=[]
         checks.append('Cloud recall unavailable. Showing local evidence.')
     return dict(service=e['service'],environment=e['environment'],current_recorded_status=e['state'],
-                outage_count=count,recurring_failure=count>1,previous_verified_resolutions=fixes,
+                outage_count=count,recurring_failure=count>=3,root_cause_status='Requires verification',previous_verified_resolutions=fixes,
                 recommended_checks=checks,historical_memories=facts)
 
 # Only seed a fresh demo volume. Live storage remains independent.

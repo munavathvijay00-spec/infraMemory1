@@ -62,7 +62,7 @@ Keep this development setup on localhost. Never expose the internal backend on p
 
 ## Repository edition
 
-This edition combines the V6 Memory Lab and launcher with an adapted incident desk and reconstructed FastAPI and Compose services. It is a clean setup. It does not contain the original Mac database, credentials or monitor configuration.
+This edition combines the V6 Memory Lab and launcher with the original Operations Console and FastAPI dashboard adapted for Docker, plus a compatible webhook and storage backend. It is a clean setup. It does not contain the original Mac database, credentials or monitor configuration.
 
 The upstream Vue frontend and Node.js backend are available in the pinned vendor/uptime-kuma submodule. Use `git submodule update --init vendor/uptime-kuma` to inspect them. Compose uses the official rolling v2 image, which can differ from the pinned source snapshot.
 

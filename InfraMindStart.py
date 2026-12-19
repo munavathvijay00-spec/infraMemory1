@@ -79,7 +79,12 @@ def home():
     setTimeout(recovery,800);setInterval(recovery,15000)
     </script></body>''')
     if demo_mode:
-        page=page.replace('Operations overview','Demo · Operations overview').replace('Generate AI brief','Local summary').replace('AI brief ·','Demo summary ·').replace('Uses Hindsight Cloud credits. Confirm AI suggestions against logs.','Simulated sample · Local storage only. Open Memory Lab and choose Container stopped.').replace('Hindsight','local demo storage')
+        page = (page.replace('Operations overview', 'Demo · Operations overview')
+                .replace('AI reports use Hindsight Cloud credits. Verify suggestions against monitoring logs.', 'Local simulation. Open Memory Lab and choose Container stopped.')
+                .replace('Hindsight Cloud ↗', 'Cloud console ↗')
+                .replace('AI report', 'local summary').replace('an local', 'a local')
+                .replace('AI assessment', 'Local assessment')
+                .replace('Hindsight Reflect', 'local memory').replace('Hindsight', 'local memory'))
     return HTMLResponse(page)
 
 app.mount("/",desk.app)
