@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InfraMind • Incident desk</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:3vw;background:#101720;color:#f3f6ff;font:15px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #344154;padding-bottom:20px}strong{font-size:20px}b,a,.UP{color:#67e6bd}a{text-decoration:none}h1{letter-spacing:-1px;margin:32px 0 6px}h2{font-size:18px;margin:0 0 14px}small,label,#stamp{color:#afbdd1}button,select,input,textarea{font:inherit;background:#101923;color:inherit;border:1px solid #425268;border-radius:9px;padding:10px 14px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#67e6bd}button:disabled{opacity:.5}.primary{background:#75e7c2;color:#102823;font-weight:700}section,.card{background:#192431;border:1px solid #303e50;border-radius:16px;padding:20px;overflow-wrap:anywhere}.grid,#metrics{display:grid;gap:16px;margin:18px 0;grid-template-columns:1.15fr 1fr}#metrics{grid-template-columns:repeat(4,1fr)}.card strong{display:block;font-size:27px}.DOWN,#err{color:#ff998c}p{white-space:pre-wrap}article{border-top:1px solid #364357;padding:14px 0}input,textarea{width:100%;margin:5px 0 12px}input[type=checkbox]{width:auto}#timeline{max-height:440px;overflow:auto}summary{cursor:pointer;color:#75e7c2;margin:12px 0}@media(max-width:740px){.grid{grid-template-columns:1fr}#metrics{grid-template-columns:1fr 1fr}.card{padding:12px}}
+</style>
+<body><header><a href="/lab/">Memory Lab ↗</a><strong><b>▥</b> InfraMind</strong><a href="http://localhost:3001" target="_blank" rel="noopener">Uptime Kuma ↗</a></header>
+<h1>Operations overview</h1><p id="mttr"></p>
+<div class="row"><select id="service" aria-label="Service"></select><small id="stamp"></small><button id="refresh">Refresh</button></div>
+<p role="alert" id="err"></p><div id="metrics"></div>
+<div class="grid"><section><h2>Event timeline</h2><small>Webhook timestamps · latest 100 events across services</small><div id="timeline"></div></section>
+<section><h2>Incident review</h2><div class="row"><button id="load">Recall history</button><button class="primary" id="ai">Generate AI brief</button></div>
+<p><small>Uses Hindsight Cloud credits. Confirm AI suggestions against logs.</small></p>
+<div id="review" aria-live="polite">Choose an action to review this monitor.</div></section></div>
+<section><h2>Record a verified resolution</h2><form id="fix">
+<label>Recovered outage <select id="outage" required></select></label>
+<p><small>Only record confirmed causes. The cause and fix will be sent to Hindsight. Omit secrets.</small></p>
+<label>Confirmed cause<input id="cause" required minlength="5" maxlength="500"></label>
+<label>Action that restored service<textarea id="solution" required minlength="5" maxlength="1000"></textarea></label>
+<label><input id="verified" type="checkbox" required> I checked this incident and its recovery</label>
+<button class="primary" id="save">Save resolution</button><p id="msg" role="status"></p></form></section>
+<script>
+const $=id=>document.getElementById(id), add=(p,t,s,c='')=>{let e=document.createElement(t);e.textContent=s;e.className=c;p.append(e);return e}
+let rows=[],revision=0,busy=false
+async function api(path,body){
+ let r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-InfraMind':'1'},body:JSON.stringify(body)}:{})
+ let d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d
+}
+function draw(){
+ const list=rows.filter(x=>x.monitor_id===$('service').value), first=list[0], m=$('metrics'), t=$('timeline'),o=$('outage'),old=o.value
+ m.replaceChildren();t.replaceChildren();o.replaceChildren()
+ for(let id of ['load','ai'])$(id).disabled=!first
+ if(!first){$('save').disabled=true;return}
+ let a=list.filter(x=>x.environment===first.environment)
+ for(let [name,v] of [['Last recorded',first.state],['Environment',first.environment],['Down events',a.filter(x=>x.state==='DOWN').length],['Pending sync',a.filter(x=>!x.synced).length]]){
+ let card=add(m,'div','','card');add(card,'small',name);add(card,'strong',v,String(v))}
+ let recovered=false
+ for(let e of a){
+ let el=add(t,'article','');add(el,'strong',e.state,e.state);add(el,'span',e.synced?' · Synced':' · Pending');add(el,'div',e.event_time)
+ if(e.state==="UP")recovered=true
+ else {if(recovered)o.add(new Option(e.event_time,e.id));recovered=false}
+ }
+ if(old)o.value=old
+ if(!o.length)o.add(new Option('No recovered outage',''))
+ $('save').disabled=!o.value
+}
+function reset(){revision++;$('fix').reset();$('msg').textContent='';$('review').textContent='Choose an action to review this monitor.';$('outage').replaceChildren();draw()}
+async function refresh(){
+ if(busy)return;busy=true
+ try{let data=await api('/events'),s=$('service'),prev=s.value
+ $('stamp').textContent='Checked '+new Date().toLocaleTimeString()+' · every 15s';$('err').textContent=''
+ if(!data.length)$('err').textContent='Waiting for the first monitor event.'
+ if(JSON.stringify(data)!==JSON.stringify(rows)){
+ rows=data;s.replaceChildren();let seen=new Set()
+ for(let e of rows)if(!seen.has(e.monitor_id)){seen.add(e.monitor_id);s.add(new Option(e.service+' · #'+e.monitor_id,e.monitor_id))}
+ if(seen.has(prev))s.value=prev
+ reset()
+ }}catch(e){$('err').textContent='Refresh failed. Displayed data may be stale. '+e.message}finally{busy=false}
+}
+async function review(ai){
+ let n=++revision,p=$('review'),id=$('service').value
+ p.textContent='Loading…'
+ try{let d=await api((ai?'/brief/':'/history/')+id,ai?{}:null)
+ if(n!==revision)return;p.replaceChildren()
+ if(ai){add(p,'b','AI brief · verify before acting');add(p,'p',d.text);return}
+ add(p,'p',d.outage_count+' recorded outages'+(d.recurring_failure?' · Recurring':''))
+ add(p,'b','Verified resolutions')
+ if(!d.previous_verified_resolutions.length)add(p,'p','None recorded yet.')
+ for(let r of d.previous_verified_resolutions)add(p,'p',r.cause+' → '+r.solution)
+ for(let check of d.recommended_checks)add(p,'p',check)
+ let details=add(p,'details','');add(details,'summary','Memory excerpts · '+d.historical_memories.length)
+ for(let fact of d.historical_memories)add(details,'article',fact)
+ }catch(e){if(n===revision)p.textContent=e.message}
+}
+$('service').onchange=reset;$('refresh').onclick=refresh;$('load').onclick=()=>review(false);$('ai').onclick=()=>review(true)
+$('fix').onsubmit=async e=>{
+ e.preventDefault();if(!confirm('Save this resolution to Hindsight? This replaces any previous fix for the selected outage.'))return
+ $('save').disabled=true;let id=$('service').value
+ try{await api('/save',{incident_id:$('outage').value,cause:$('cause').value,solution:$('solution').value,verified:$('verified').checked})
+ if(id===$('service').value){$('msg').textContent='Resolution saved.';$('verified').checked=false;review(false)}
+ }catch(e){$('msg').textContent=e.message}finally{$('save').disabled=!$('outage').value}
+}
+refresh();setInterval(()=>{if(!$('cause').value&&!$('solution').value)refresh()},15000)
+</script></body></html>

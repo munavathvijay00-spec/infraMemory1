@@ -1,0 +1,3 @@
+[submodule "vendor/uptime-kuma"]
+    path = vendor/uptime-kuma
+    url = https://github.com/louislam/uptime-kuma.git

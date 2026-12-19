@@ -1,0 +1,7 @@
+.hindsight-key
+.env*
+data/
+*.db*
+*.sqlite*
+__pycache__/
+*.key

@@ -1,0 +1,17 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3001"]
+    volumes: ["kuma_data:/app/data"]
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports: ["127.0.0.1:8100:8100"]
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/.hindsight-key:/app/.hindsight-key:ro
+  demo:
+    image: nginx:alpine
+volumes:
+  kuma_data:
