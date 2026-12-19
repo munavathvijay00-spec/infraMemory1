@@ -3,19 +3,8 @@ from pathlib import Path
 import subprocess,sys,socket,webbrowser,threading
 os.chdir(Path(__file__).resolve().parent)
 if __name__=="__main__":
-    import httpx
-    with socket.socket() as probe:
-        if probe.connect_ex(("127.0.0.1",5190))==0:
-            webbrowser.open("http://127.0.0.1:5190/")
-            sys.exit("Port 5190 is occupied. Check the existing server.")
-    subprocess.run(["docker","compose","up","-d","--no-recreate","uptime-kuma","backend"],check=True)
-    for attempt in range(50):
-        try:
-            r=httpx.get("http://127.0.0.1:8100/statistics",timeout=2,trust_env=False)
-            if r.is_success and "total_events" in r.json():break
-        except (httpx.HTTPError,ValueError):pass
-        time.sleep(1)
-    else:sys.exit("Backend unavailable. Run docker compose logs --tail 30 backend")
+    # Compose owns the dashboard, backend and shared database.
+    sys.exit(subprocess.call(["docker","compose","up","--build"]))
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, Response
@@ -25,6 +14,9 @@ from backend import dashboard as desk
 
 os.umask(0o077)
 lab.init()
+demo_mode=os.getenv('INFRAMIND_MODE')=='demo'
+if demo_mode:
+    lab.PAGE=lab.PAGE.replace('With Hindsight','With local demo memory').replace('Uses cloud credits.', 'Offline simulation. No cloud calls.').replace('Hindsight','local demo memory').replace('cloud','local storage').replace('What worked last time?', 'Demo · What worked last time?')
 app = FastAPI(openapi_url=None)
 lab.PAGE = lab.PAGE.replace("fetch(path,", "fetch('/lab'+path,").replace("http://127.0.0.1:5174","/")
 assert "fetch('/lab'+path," in lab.PAGE
@@ -86,11 +78,17 @@ def home():
     document.getElementById('service').addEventListener('change',recovery)
     setTimeout(recovery,800);setInterval(recovery,15000)
     </script></body>''')
+    if demo_mode:
+        page=page.replace('Operations overview','Demo · Operations overview').replace('Generate AI brief','Local summary').replace('AI brief ·','Demo summary ·').replace('Uses Hindsight Cloud credits. Confirm AI suggestions against logs.','Simulated sample · Local storage only. Open Memory Lab and choose Container stopped.').replace('Hindsight','local demo storage')
     return HTMLResponse(page)
 
 app.mount("/",desk.app)
 password=secrets.token_urlsafe(15)
 auth="Basic "+base64.b64encode(("vijay:"+password).encode()).decode()
+
+if os.getenv('INFRAMIND_API'):
+    Path(".session-password").write_text(password)
+    print("Open http://127.0.0.1:5190 · user vijay · "+("temporary demo password "+password if demo_mode else "read password via docker compose exec dashboard cat .session-password"),flush=True)
 
 @app.middleware("http")
 async def login(request,next_call):
@@ -101,12 +99,3 @@ async def login(request,next_call):
     return response
 
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1"])
-if __name__=="__main__":
-    import uvicorn
-    print("Username: vijay. Choose a temporary dashboard password for this run.")
-    password=getpass.getpass("Password (12+ ASCII characters): ")
-    if len(password)<12 or not password.isascii() or password!=getpass.getpass("Repeat password: "):
-        sys.exit("Passwords must match and have at least 12 ASCII characters. Run again.")
-    auth="Basic "+base64.b64encode(("vijay:"+password).encode()).decode()
-    threading.Timer(1,lambda:webbrowser.open("http://127.0.0.1:5190/")).start()
-    uvicorn.run(app,host="127.0.0.1",port=5190,access_log=False)

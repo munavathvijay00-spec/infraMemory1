@@ -4,7 +4,11 @@ import httpx
 ROOT = Path(__file__).resolve().parent
 BASE = 'https://api.hindsight.ai/v1/default/banks/inframind-incidents/memories'
 
+import os
 def cloud(payload, recall=False):
+    if os.getenv('INFRAMIND_MODE') == 'demo':
+        from local_memory import local_memory
+        return local_memory(payload, recall)
     key = (ROOT / '.hindsight-key').read_text().strip()
     res = httpx.post(BASE + ('/recall' if recall else ''), json=payload,
                      headers={'Authorization': 'Bearer '+key}, timeout=20, trust_env=False)

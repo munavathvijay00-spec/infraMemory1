@@ -137,3 +137,17 @@ def analysis(mid:int):
     return dict(service=e['service'],environment=e['environment'],current_recorded_status=e['state'],
                 outage_count=count,recurring_failure=count>1,previous_verified_resolutions=fixes,
                 recommended_checks=checks,historical_memories=facts)
+
+# Only seed a fresh demo volume. Live storage remains independent.
+import os
+if os.getenv('INFRAMIND_MODE') == 'demo' and not statistics()['total_events']:
+    from datetime import timedelta
+    now = datetime.now(timezone.utc)
+    with database() as c:
+        for n, state in enumerate(('DOWN','UP')):
+            t = (now - timedelta(minutes=3-n)).strftime('%Y-%m-%d %H:%M:%S.000')
+            c.execute('INSERT OR IGNORE INTO incidents VALUES(?,?,?,?,?,?,0)',
+                      ('sample-'+state,'-1','Sample Nginx · simulated',state,t,'demo'))
+        c.execute('INSERT OR IGNORE INTO resolutions VALUES(?,?,?,?)',
+                  ('sample-DOWN','Container stopped','Restart service',now.isoformat()))
+    flush()

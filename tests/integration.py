@@ -1,5 +1,6 @@
 """Run from project root. All writes are in a temporary directory."""
 import sys, tempfile, os, shutil
+os.environ.pop("INFRAMIND_MODE",None)
 from pathlib import Path
 from fastapi.testclient import TestClient
 root=Path.cwd()

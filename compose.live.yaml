@@ -1,0 +1,15 @@
+services:
+  backend:
+    environment:
+      INFRAMIND_MODE: live
+    volumes:
+      - live_data:/app/data
+      - ./backend/.hindsight-key:/app/.hindsight-key:ro
+  dashboard:
+    environment:
+      INFRAMIND_MODE: live
+    volumes:
+      - live_data:/app/backend/data
+      - ./backend/.hindsight-key:/app/backend/.hindsight-key:ro
+volumes:
+  live_data:

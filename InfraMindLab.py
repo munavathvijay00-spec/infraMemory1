@@ -31,6 +31,7 @@ def need(ok,msg):
     if not ok:raise HTTPException(400,msg)
 
 def init():
+    LAB.parent.mkdir(parents=True,exist_ok=True)
     with closing(sqlite3.connect(LAB)) as db, db:
         db.execute("""CREATE TABLE IF NOT EXISTS attempts(
         doc TEXT PRIMARY KEY,event TEXT,mid TEXT,env TEXT,signal TEXT,action TEXT,
@@ -69,7 +70,11 @@ def case(i):
     items=[r for r in rows if scope(r)==scope(e)]
     return e,items,recovery(e,items)
 
-def cloud(payload,recall=False):
+import os
+def cloud(payload, recall=False):
+    if os.getenv('INFRAMIND_MODE') == 'demo':
+        from backend.local_memory import local_memory
+        return local_memory(payload, recall)
     try:
         key=(ROOT/'backend/.hindsight-key').read_text().strip()
         r=httpx.post(URL+('/recall' if recall else ''),json=payload,timeout=15,trust_env=False,
@@ -188,7 +193,7 @@ def record(p:dict):
         db.execute('INSERT OR REPLACE INTO attempts VALUES(?,?,?,?,?,?,?,?,?,?)',
             (doc,e['id'],str(e['monitor_id']),e['environment'],s,a,o,n.strip(),0,dt.datetime.now(dt.timezone.utc).isoformat()))
     push(read('SELECT * FROM attempts WHERE doc=?',(doc,))[0])
-    return {'message':'Saved and submitted to Hindsight. Allow time for indexing.'}
+    return {'message':'Saved locally.' if os.getenv('INFRAMIND_MODE')=='demo' else 'Submitted to Hindsight. Allow time for indexing.'}
 
 @app.post('/retry')
 @serial

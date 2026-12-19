@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!InfraMindLab.py
+!InfraMindStart.py
+!backend/
+backend/**
+!backend/dashboard.py
+!backend/local_memory.py
+!frontend/
+frontend/**
+!frontend/index.html
+
+!tests/
+tests/**
+!tests/smoke.py
